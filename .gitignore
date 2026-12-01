@@ -1,0 +1,55 @@
+# --- Secrets and keys (never commit) ---
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.crt
+*.cer
+*.csr
+*.der
+private*.json
+jwks*.json
+.env
+.env.*
+*.secret
+secrets/
+keys/
+
+# --- Okta / API config with real values ---
+config.local.*
+okta.local.*
+*.token
+settings.local.json
+
+# --- Real data and generated output ---
+data/real/
+output/
+exports/
+logs/
+*.log
+*.bak
+
+# --- Screenshots before redaction ---
+screenshots/raw/
+screenshots/unredacted/
+*-raw.png
+*-unredacted.png
+
+# --- VM and lab artifacts (large, and can hold credentials) ---
+*.vhd
+*.vhdx
+*.vmdk
+*.vdi
+*.iso
+*.ova
+*.ovf
+
+# --- PowerShell / editor / OS noise ---
+*.ps1xml.bak
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
