@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CedarDesk: IT Access Management, Joiner Mover Leaver Queue</title>
+<meta name="description" content="CedarDesk is a fictional service desk for a hybrid Active Directory and Okta joiner-mover-leaver lab. Work tickets, run provisioning steps, and export the CSV.">
+<meta name="theme-color" content="#03363d">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CedarDesk: Joiner, Mover, Leaver Queue">
+<meta property="og:description" content="Interactive service desk for an AD + Okta identity lifecycle lab. All people and data are fictional.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f73b7'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h10' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--green:#03363d;--nav:#1c3a45;--accent:#1a67a6;--accent-light:#e9f2fb;--bg:#f3f4f5;--white:#fff;--border:#d8dcde;--text:#2f3941;--muted:#5a6570;
+--success:#186a3b;--warn:#ad5e00;--warn-bg:#fff8ed;--warn-line:#f5c87a;--bad:#8b1a1a;--bad-bg:#fff0f0;--bad-line:#f5a0a0;--ok-bg:#e5f5e5;--ok-line:#a3d9b1;
+--int-bg:#fffef7;--int-head:#fffbea;--appr-bg:#f4fbf6;--appr-head:#eaf6ee}
+:root[data-theme="dark"]{--green:#0b2a30;--nav:#12262d;--accent:#5aa3e0;--accent-light:#17303f;--bg:#10171c;--white:#182229;--border:#2a3943;--text:#e3e9ee;--muted:#98a6b2;
+--success:#5ccf8a;--warn:#e3a13a;--warn-bg:#2a2112;--warn-line:#6b4d16;--bad:#f08a8a;--bad-bg:#2c1717;--bad-line:#6b2a2a;--ok-bg:#15291d;--ok-line:#2c5a3a;
+--int-bg:#231f10;--int-head:#2b2512;--appr-bg:#14261b;--appr-head:#183221}
+body{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:13px;min-height:100vh;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+.topbar{background:var(--green);height:44px;display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;z-index:10;position:sticky;top:0;color:#fff}
+.logo{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo-mark{width:22px;height:22px;border-radius:6px;background:#1f73b7;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.sim-badge{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28)}
+.topbar-search{flex:1;max-width:380px;margin:0 auto;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:4px;height:27px;display:flex;align-items:center;padding:0 9px}
+.topbar-search input{background:none;border:none;outline:none;color:#fff;font:inherit;font-size:12px;width:100%}
+.topbar-search input::placeholder{color:rgba(255,255,255,.75)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tb-btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:4px;padding:4px 10px;font-size:12px}
+.tb-btn:hover{background:rgba(255,255,255,.22)}
+.avatar-sm{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#fff;flex-shrink:0}
+.body{display:flex;flex:1;align-items:flex-start}
+.rail{width:50px;background:var(--nav);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:6px;flex-shrink:0;position:sticky;top:44px;height:calc(100vh - 44px);color:#fff}
+.rail-dot{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;opacity:.5;font-size:15px}
+.rail-dot.active{opacity:1;background:rgba(255,255,255,.13)}
+.sidebar{width:210px;background:var(--white);border-right:1px solid var(--border);flex-shrink:0;overflow-y:auto;position:sticky;top:44px;height:calc(100vh - 44px)}
+.sb-section{padding:14px 0 6px}
+.sb-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:0 14px 6px}
+.sb-item{display:flex;align-items:center;gap:7px;width:100%;padding:6px 14px;background:none;border:0;text-align:left;font-size:12.5px;position:relative}
+.sb-item:hover{background:var(--bg)}
+.sb-item.active{background:var(--accent-light);color:var(--accent);font-weight:500}
+.sb-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.sb-count{margin-left:auto;font-size:10.5px;background:var(--bg);color:var(--muted);padding:1px 6px;border-radius:9px;font-weight:500}
+.sb-item.active .sb-count{background:var(--accent);color:#fff}
+.tlist{width:310px;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:44px;height:calc(100vh - 44px)}
+.tlist-head{padding:13px 14px 10px;border-bottom:1px solid var(--border)}
+.tlist-title{font-size:13.5px;font-weight:600}.tlist-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.tlist-body{overflow-y:auto;flex:1}
+.trow{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;padding:11px 14px;border:0;border-bottom:1px solid var(--border);background:none}
+.trow:hover{background:var(--bg)}
+.trow.sel{background:var(--accent-light);box-shadow:inset 3px 0 0 var(--accent)}
+.trow-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0;margin-top:1px}
+.trow-body{flex:1;min-width:0}
+.trow-subj{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow-sub{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow-foot{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}
+.badge{font-size:10px;font-weight:600;padding:1px 6px;border-radius:9px;text-transform:uppercase;letter-spacing:.3px}
+.b-new{background:var(--ok-bg);color:var(--success)}.b-open{background:var(--accent-light);color:var(--accent)}
+.b-pending{background:var(--warn-bg);color:var(--warn)}.b-solved{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}
+.sla-chip{font-size:9.5px;font-weight:600;padding:1px 5px;border-radius:3px;margin-left:auto}
+.sla-ok{background:var(--ok-bg);color:var(--success)}.sla-warn{background:var(--warn-bg);color:var(--warn)}
+.sla-breach{background:var(--bad-bg);color:var(--bad)}.sla-solved{background:var(--bg);color:var(--muted)}
+.empty{padding:30px 16px;text-align:center;color:var(--muted)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.main-top{background:var(--white);border-bottom:1px solid var(--border);padding:10px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:44px;z-index:5}
+.main-id{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+.main-title{font-size:14.5px;font-weight:600;margin:0}
+.btn{border:1px solid var(--border);background:var(--white);border-radius:5px;padding:5px 11px;font-size:12px}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover:not(:disabled){color:#fff;filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:3px 9px;font-size:11.5px}
+.status-chip{padding:4px 10px;border-radius:3px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:5px;border:0;position:relative}
+.chip-new{background:var(--ok-bg);color:var(--success)}.chip-open{background:var(--accent-light);color:var(--accent)}
+.chip-pending{background:var(--warn-bg);color:var(--warn)}.chip-solved{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.menu{display:none;position:absolute;right:0;background:var(--white);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.18);z-index:20;min-width:150px;overflow:hidden;text-transform:none;letter-spacing:0;font-weight:400}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:8px 12px;border:0;background:none;font-size:12px}
+.menu button:hover{background:var(--bg)}
+.content{display:flex;flex:1;min-width:0;align-items:flex-start}
+.thread{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.banner{border-radius:6px;padding:10px 14px;font-size:12px;border:1px solid}
+.banner.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--success)}
+.banner.warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.banner.breach{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad)}
+.card{background:var(--white);border:1px solid var(--border);border-radius:8px;min-width:0}
+.card-head{padding:9px 14px;border-bottom:1px solid var(--border);font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:8px}
+.card-body{padding:12px 14px}
+.steps{list-style:none;display:flex;flex-direction:column;gap:6px}
+.step{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.step .ic{width:18px;text-align:center;flex-shrink:0;font-weight:700}
+.step.done .ic{color:var(--success)}.step.failed{border-color:var(--bad-line);background:var(--bad-bg)}.step.failed .ic{color:var(--bad)}
+.step .txt{flex:1;min-width:0}.step .err{font-size:11.5px;color:var(--bad);margin-top:3px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.check{display:flex;gap:8px;font-size:12px;padding:3px 0}.check .ic{width:16px;font-weight:700}.check.ok .ic{color:var(--success)}.check.no .ic{color:var(--muted)}
+.field{width:100%;border:1px solid var(--border);border-radius:6px;padding:7px 10px;font:inherit;font-size:12.5px;background:var(--white);color:var(--text)}
+.field:focus{outline:2px solid var(--accent);outline-offset:1px}
+.msg{background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;min-width:0;word-break:break-word}
+.msg.internal{border-left:3px solid #f0a500;background:var(--int-bg)}.msg.approval{border-left:3px solid var(--success);background:var(--appr-bg)}
+.msg.apending{border-left:3px solid var(--warn);background:var(--warn-bg)}.msg.arejected{border-left:3px solid var(--bad);background:var(--bad-bg)}
+.msg-head{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;gap:9px;align-items:flex-start}
+.msg.internal .msg-head{background:var(--int-head)}.msg.approval .msg-head{background:var(--appr-head)}
+.msg-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.msg-from{font-weight:600;font-size:12.5px}.msg-when{font-size:10.5px;color:var(--muted);margin-top:2px}
+.tagb{font-size:10px;font-weight:600;text-transform:uppercase;background:var(--bg);color:var(--muted);padding:1px 6px;border-radius:3px;margin-left:5px;border:1px solid var(--border)}
+.msg-body{padding:12px 14px;font-size:13px;line-height:1.6}.msg-body p{margin-bottom:8px}.msg-body p:last-child{margin-bottom:0}
+.ftable{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);table-layout:fixed}
+.ftable tr{border-bottom:1px solid var(--border)}.ftable tr:last-child{border-bottom:0}
+.ftable td{padding:6px 10px;vertical-align:top;overflow-wrap:anywhere}
+.ftable td:first-child{color:var(--muted);width:150px;background:var(--bg);font-weight:500}
+.hl{color:var(--accent)}
+.log{list-style:none;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.log li{display:flex;gap:10px;padding:4px 0;border-bottom:1px dashed var(--border)}
+.log time{color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;flex-shrink:0;width:62px}
+.log .fail{color:var(--bad)}.log .ok{color:var(--success)}
+.rpanel{width:260px;background:var(--white);border-left:1px solid var(--border);flex-shrink:0;position:sticky;top:90px;height:calc(100vh - 90px);overflow-y:auto}
+.rp-section{padding:13px 14px;border-bottom:1px solid var(--border)}
+.rp-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:8px}
+.rp-row{margin-bottom:7px}.rp-key{font-size:11px;color:var(--muted)}.rp-val{font-size:12px;font-weight:500}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.sla-bar{height:4px;background:var(--border);border-radius:2px;margin-top:4px;overflow:hidden}.sla-fill{height:100%}
+.tags{display:flex;flex-wrap:wrap;gap:4px}.tag{font-size:10px;background:var(--bg);color:var(--muted);border:1px solid var(--border);padding:1px 6px;border-radius:3px}
+.reply-wrap{background:var(--white);border-top:1px solid var(--border);padding:10px 18px 12px}
+.rtabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:8px}
+.rtab{padding:5px 13px;font-size:12px;font-weight:500;color:var(--muted);border:0;background:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.rtab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.reply-box{width:100%;border:1px solid var(--border);border-radius:6px;padding:8px 10px;min-height:64px;font:inherit;font-size:13px;background:var(--white);color:var(--text);resize:vertical}
+.reply-box.note{background:var(--int-bg);border-color:#f0c040}
+.reply-foot{display:flex;justify-content:flex-end;margin-top:8px}
+.split{display:flex;position:relative}.split .btn:first-child{border-radius:4px 0 0 4px}.split .btn:last-child{border-radius:0 4px 4px 0;border-left:1px solid rgba(255,255,255,.3)}
+.split .menu{bottom:calc(100% + 4px)}
+.stt{width:100%;border-collapse:collapse;font-size:12px}.stt th,.stt td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.stt th{background:var(--bg);color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.stt td.match{background:var(--ok-bg)}.stt td.diff{background:var(--warn-bg)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:40}
+.overlay.open{display:flex}
+.modal{background:var(--white);border-radius:10px;border:1px solid var(--border);width:100%;max-width:760px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.modal-head{display:flex;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border);font-weight:600;font-size:14px}
+.modal-body{padding:16px;display:flex;flex-direction:column;gap:14px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.pgrid div{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px;overflow-wrap:anywhere}
+.pgrid small{display:block;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+.h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2f3941;color:#fff;padding:8px 14px;border-radius:6px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}
+.toast.on{opacity:1}
+.link{background:none;border:0;color:var(--accent);padding:0;text-decoration:underline;font-size:inherit}
+:root[data-theme="dark"] .btn.primary,:root[data-theme="dark"] .btn.primary:hover:not(:disabled){color:#0b1a24}
+.term{background:#0d1117;color:#c9d1d9;border-radius:6px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;overflow:auto}
+.term .ttl{color:#8b949e;margin-top:8px}.term .ttl:first-child{margin-top:0}
+.term .cmd{color:#7ee787;white-space:pre-wrap;overflow-wrap:anywhere}.term .out{color:#c9d1d9;white-space:pre-wrap;overflow-wrap:anywhere}.term .err{color:#ff9492;white-space:pre-wrap;overflow-wrap:anywhere}.term .okl{color:#79c0ff;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea.csvin{width:100%;min-height:150px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;border:1px solid var(--border);border-radius:6px;padding:8px;background:var(--white);color:var(--text)}
+.skip{position:absolute;left:-9999px;top:6px;background:#fff;color:#000;padding:6px 10px;border-radius:4px;z-index:100}.skip:focus{left:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:1100px){.rail{display:none}.rpanel{display:none}}
+@media (max-width:800px){.body{flex-direction:column}.sidebar,.tlist{position:static;width:100%;height:auto;max-height:280px}.main-top{top:0}.topbar{flex-wrap:wrap;height:auto;padding:8px 14px}}
+.foot{background:var(--white);border-top:1px solid var(--border);padding:7px 18px;font-size:11px;color:var(--muted)}
+@media print{.topbar,.rail,.sidebar,.tlist,.reply-wrap,.rpanel,.main-top .btn,.status-chip,#wfActions,.noprint{display:none!important}
+body{background:#fff;color:#000}.main-top{position:static}.thread{padding:0}.card,.msg{break-inside:avoid}}
+</style>
+</head>
+<body>
+<a class="skip" href="#thread">Skip to ticket</a>
+<div class="topbar" role="banner">
+  <div class="logo"><span class="logo-mark" aria-hidden="true">&#9776;</span>CedarDesk</div>
+  <div class="topbar-search"><input id="search" type="search" placeholder="Search tickets, people, IDs..." aria-label="Search tickets"></div>
+  <div class="topbar-right">
+    <button class="tb-btn" id="howBtn">How it works</button>
+    <button class="tb-btn" id="themeBtn">Theme</button>
+    <button class="tb-btn" id="csvBtn">Export CSV</button>
+    <button class="tb-btn" id="sampleBtn">Sample CSV</button>
+    <button class="tb-btn" id="importBtn">Import CSV</button>
+    <button class="tb-btn" id="resetBtn">Reset demo</button>
+    <div class="avatar-sm" style="background:#2f7d9f" title="Robbens Petitmay, IT / IAM">RP</div>
+  </div>
+</div>
+<div class="body">
+  <div class="rail" aria-hidden="true"><div class="rail-dot active">&#9638;</div><div class="rail-dot">&#9776;</div><div class="rail-dot">&#9881;</div></div>
+  <nav class="sidebar" aria-label="Views">
+    <div class="sb-section"><div class="sb-label">Views</div><div id="viewsNav"></div></div>
+    <div class="sb-section"><div class="sb-label">IT &mdash; JML Queue</div><div id="jmlNav"></div></div>
+    <div class="sb-section"><div class="sb-label">Reference</div>
+      <button class="sb-item" id="rolesBtn">Role access map</button>
+    </div>
+  </nav>
+  <section class="tlist" aria-label="Ticket list">
+    <div class="tlist-head"><div class="tlist-title" id="listTitle"></div><div class="tlist-sub" id="listSub"></div></div>
+    <div class="tlist-body" id="ticketList"></div>
+  </section>
+  <main class="main">
+    <div class="main-top">
+      <div style="flex:1;min-width:0"><div class="main-id" id="mainId"></div><h1 class="main-title" id="mainTitle"></h1></div>
+      <button class="btn" id="printBtn">Print / Save as PDF</button>
+      <div style="position:relative">
+        <button class="status-chip" id="statusChip" aria-haspopup="true" aria-expanded="false"><span class="status-dot"></span><span id="statusLabel"></span></button>
+        <div class="menu" id="statusMenu" style="top:calc(100% + 4px)"></div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="thread" id="thread" tabindex="-1"></div>
+      <aside class="rpanel" id="rpanel" aria-label="Ticket details"></aside>
+    </div>
+    <div class="reply-wrap">
+      <div class="rtabs"><button class="rtab active" id="tabReply" aria-pressed="true">Reply</button><button class="rtab" id="tabNote" aria-pressed="false">Internal note</button></div>
+      <label class="sr" for="replyBox" style="position:absolute;left:-9999px">Message</label>
+      <textarea class="reply-box" id="replyBox" rows="3"></textarea>
+      <div class="reply-foot">
+        <div class="split">
+          <button class="btn primary" id="submitBtn">Submit as Open</button>
+          <button class="btn primary" id="caretBtn" aria-label="Choose submit status" aria-haspopup="true">&#9662;</button>
+          <div class="menu" id="submitMenu">
+            <button data-as="open">Submit as Open</button><button data-as="pending">Submit as Pending</button><button data-as="solved">Submit as Solved</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  <footer class="foot noprint">CedarDesk is a fictional service desk built for an IAM lab. All people, domains and IDs are fictional.</footer>
+  </main>
+</div>
+<div class="overlay" id="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-head"><span id="modalTitle" style="flex:1"></span><button class="btn sm" id="modalClose">Close</button></div>
+  <div class="modal-body" id="modalBody"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- helpers ---------- */
+var H=3600000, DAY=86400000, DOM="northgate-lab.example";
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function $(id){return document.getElementById(id);}
+function bday(off){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+off);var w=d.getDay();if(w===6)d.setDate(d.getDate()+(off<0?-1:2));else if(w===0)d.setDate(d.getDate()+(off<0?-2:1));return d;}
+function fdate(off){var d=bday(off);return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"});}
+function fts(ms){var d=new Date(ms);return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+"  "+d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});}
+function fhm(ms){return new Date(ms).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",second:"2-digit"});}
+function toast(t){var el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove("on");},2800);}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+var PAL=["#186a3b","#3d6b9a","#6a4fb5","#a8501f","#b52c3a","#2e7d6b","#8a4000","#3d6b9a"];
+function colorFor(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return PAL[h%PAL.length];}
+function inits(n){return n.split(/\s+/).map(function(w){return w[0];}).join("").slice(0,2).toUpperCase();}
+
+/* ---------- role model ---------- */
+var ROLES={
+ "Cloud Engineer":{title:"Cloud Engineer I",dept:"Cloud Engineering",ad:"GRP_CloudEng_Users",okta:"V2_Cloud_Engineer",ou:"OU=CloudEng,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
+ "HR Coordinator":{title:"HR Coordinator",dept:"Human Resources",ad:"GRP_HR_Users",okta:"V2_HR",ou:"OU=HR,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
+ "Helpdesk Analyst":{title:"Helpdesk Analyst",dept:"IT Support",ad:"GRP_Helpdesk_Users",okta:"V2_Helpdesk",ou:"OU=Helpdesk,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Finance Analyst":{title:"Finance Analyst",dept:"Finance",ad:"GRP_Finance_Users",okta:"V2_Finance",ou:"OU=Finance,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Sales Executive":{title:"Account Executive",dept:"Sales",ad:"GRP_Sales_Users",okta:"V2_Sales",ou:"OU=Sales,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Security Analyst":{title:"Security Analyst",dept:"Information Security",ad:"GRP_Security_Users",okta:"V2_Security",ou:"OU=Security,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","SharePoint","SIEM Console"],license:"Microsoft 365 E5"},
+ "Network Engineer":{title:"Network Engineer",dept:"IT Infrastructure",ad:"GRP_Network_Users",okta:"V2_Network",ou:"OU=Network,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","Google Workspace","Firewall Portal"],license:"Microsoft 365 E3"},
+ "IT Admin":{title:"Systems Administrator",dept:"IT Operations",ad:"GRP_IT_Admins",okta:"V2_IT_Admins",ou:"OU=ITAdmins,OU=Users,DC=northgate-lab,DC=example",apps:["Okta Admin","Azure Portal","Slack"],license:"Microsoft 365 E5"}
+};
+var DISABLED_OU="OU=DisabledUsers,OU=Users,DC=northgate-lab,DC=example";
+var NONE={account:"Not created",title:"-",dept:"-",ou:"-",groups:[]};
+
+/* ---------- ticket factory ---------- */
+var seq=30101;
+function mk(o){
+  var p=o.p,R=ROLES[p.role],F=p.fromRole?ROLES[p.fromRole]:null,type=o.type;
+  var t={id:"ITS-"+(seq++),type:type,priority:o.priority||"Medium",status:o.status||"new",p:p,R:R,F:F,
+    requester:o.requester,created:Date.now()-(o.hoursAgo||1)*H,slaDeadline:Date.now()+(o.slaH)*H,
+    approval:o.approval,evidence:"",messages:[],log:[],closed:null,escalate:!!o.escalate,escalated:false,
+    console:[],fail:o.fail||{},notes:o.notes||{},tags:o.tags||[],rejected:o.approval.state==="rejected"};
+  var ad0,okta0,tgt;
+  if(type==="joiner"){
+    ad0=p.rehire?{account:"Disabled",title:"-",dept:"-",ou:DISABLED_OU,groups:[]}:clone(NONE);
+    okta0=p.rehire?{account:"Deactivated",title:"-",dept:"-",groups:[]}:clone(NONE);
+    tgt={ad:{account:"Active",title:R.title,dept:R.dept,ou:R.ou,groups:[R.ad]},okta:{account:"Active",title:R.title,dept:R.dept,groups:[R.okta]}};
+    t.hr={status:"Active, starts",title:R.title,dept:R.dept};
+  }else if(type==="mover"){
+    ad0={account:"Active",title:F.title,dept:F.dept,ou:F.ou,groups:[F.ad]};okta0={account:"Active",title:F.title,dept:F.dept,groups:[F.okta]};
+    tgt={ad:{account:"Active",title:R.title,dept:R.dept,ou:R.ou,groups:[R.ad]},okta:{account:"Active",title:R.title,dept:R.dept,groups:[R.okta]}};
+    t.hr={status:"Active",title:R.title,dept:R.dept};
+  }else{
+    ad0={account:o.adAlready?"Disabled":"Active",title:R.title,dept:R.dept,ou:R.ou,groups:[R.ad]};okta0={account:"Active",title:R.title,dept:R.dept,groups:[R.okta]};
+    tgt={ad:{account:"Disabled",title:R.title,dept:R.dept,ou:DISABLED_OU,groups:[]},okta:{account:"Deactivated",title:R.title,dept:R.dept,groups:[]}};
+    t.hr={status:"Terminated",title:R.title,dept:R.dept};
+  }
+  if(t.rejected)tgt={ad:clone(ad0),okta:clone(okta0)};
+  t.ad=clone(ad0);t.okta=clone(okta0);t.target=tgt;
+  /* steps */
+  var adTxt={joiner:p.rehire?"Re-enable the AD account, move it out of DisabledUsers, and add the role group":
+                    "Create the AD account"+(p.empType==="Contractor"?" with an expiry date of "+fdate(p.endOff):"")+" and add the role group",
+             mover:"Update AD title and department, remove the old role group, add the new one",
+             leaver:"Disable the AD account, move it to DisabledUsers, and remove all groups"}[type];
+  var okTxt={joiner:"Run the Okta import and confirm the group assignment",mover:"Run the Okta import and confirm the change reached Okta",leaver:"Run the Okta import and confirm the revocation"}[type];
+  var vTxt={joiner:"Verify sign-in to a SAML app as the new user",mover:"Verify old app access is gone and new access works",leaver:"Verify sign-in fails and the System Log shows it"}[type];
+  t.steps=t.rejected?[]:[{k:"appr",text:"Verify approval and required fields",status:"todo"},{k:"ad",text:adTxt,effect:"ad",status:"todo"},{k:"okta",text:okTxt,effect:"okta",status:"todo"},{k:"ver",text:vTxt,status:"todo"}];
+  /* messages */
+  var who=function(n){return {from:n,initials:inits(n),color:colorFor(n)};};
+  var rq=who(o.requester.name);
+  var rows=[["Employee","<span class='hl'>"+esc(p.name)+"</span>"],["Employee ID",esc(p.empId)],["UPN",esc(p.upn)],["Personal email",esc(p.personal)],["Employee type",esc(p.empType)+(p.rehire?" (rehire)":"")],
+    ["Role / title",esc(type==="mover"?p.fromRole+" to "+p.role:p.role)],["Manager",esc(p.manager)+(p.manager2?" (dotted line: "+esc(p.manager2)+")":"")],["Location",esc(p.loc)]];
+  if(type==="joiner")rows.push(["Start date",fdate(p.startOff)]);
+  if(type==="mover")rows.push(["Effective",fdate(p.startOff)]);
+  if(type==="leaver")rows.push(["Last day",fdate(p.startOff)]);
+  if(p.endOff!=null&&type==="joiner")rows.push(["Contract end",fdate(p.endOff)]);
+  rows.push(["AD group",esc(R.ad)],["Okta group",esc(R.okta)],["Apps (via group)",esc(R.apps.join(", "))]);
+  var tbl="<table class='ftable'>"+rows.map(function(r){return "<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>";}).join("")+"</table>";
+  t.messages.push({type:"email",from:rq.from,fromSub:o.requester.role,initials:rq.initials,color:rq.color,at:t.created,html:"<p>"+o.intro+"</p>"+tbl+"<p>Approval ref: <code class='hl'>"+esc(o.approval.ref)+"</code></p>"});
+  var miss=o.missing?o.missing.map(function(m){return "&#9888; "+esc(m);}).join(" &nbsp;"):"";
+  t.messages.push({type:"internal",from:"IT Automation Bot",initials:"SYS",color:"#3d6b9a",at:t.created+60000,tag:"Auto-triaged",
+    html:"<p>Auto-classified as <strong>"+type.toUpperCase()+"</strong>. Validated: &#10004; Employee ID &nbsp;&#10004; Role &nbsp;&#10004; Dates "+(miss?"&nbsp;"+miss:"")+"</p>"});
+  var ap=o.approval;
+  if(ap.state==="approved")t.messages.push({type:"approval",from:"IT Automation Bot",initials:"APR",color:"#186a3b",at:t.created+90000,tag:"Approval confirmed",
+    html:"<p>Approval verified.</p><table class='ftable'><tr><td>Approval ref</td><td>"+esc(ap.ref)+"</td></tr><tr><td>Approved by</td><td>"+esc(ap.by)+"</td></tr><tr><td>Method</td><td>"+esc(ap.method)+"</td></tr><tr><td>Status</td><td>&#10004; Confirmed</td></tr></table>"});
+  else if(ap.state==="pending")t.messages.push({type:"apending",from:"IT Automation Bot",initials:"APR",color:"#ad5e00",at:t.created+90000,tag:"Approval pending",
+    html:"<p>Waiting on <strong>"+esc(ap.by)+"</strong> ("+esc(ap.method)+"). Provisioning is blocked until the approval is confirmed.</p>"+(ap.reason?"<p>"+esc(ap.reason)+"</p>":"")});
+  else t.messages.push({type:"arejected",from:"IT Automation Bot",initials:"APR",color:"#b52c3a",at:t.created+90000,tag:"Approval rejected",
+    html:"<p>Rejected by <strong>"+esc(ap.by)+"</strong>.</p><p>"+esc(ap.reason||"")+"</p><p>No provisioning is allowed. Reply to the requester and close the ticket as rejected.</p>"});
+  (o.extra||[]).forEach(function(e,i){var w=who(e.from);t.messages.push({type:e.type||"email",from:e.from,fromSub:e.sub||"",initials:e.initials||w.initials,color:e.color||w.color,at:t.created+(120+i*30)*60000,html:"<p>"+e.html+"</p>"});});
+  /* log */
+  t.log.push({at:t.created,actor:"System",text:"Ticket created from email integration",level:"info"});
+  t.log.push({at:t.created+60000,actor:"Bot",text:"Auto-classified as "+type+(miss?" with warnings":""),level:o.missing?"warn":"info"});
+  t.log.push({at:t.created+90000,actor:"Bot",text:"Approval "+ap.state+" ("+ap.ref+")",level:ap.state==="approved"?"ok":ap.state==="rejected"?"fail":"warn"});
+  t.onApprove=o.onApprove||null;t.approverMsg=o.approverMsg||null;
+  return t;
+}
+function P(name,role,extra){var parts=name.split(" ");var o={name:name,role:role,empId:"EMP-2026-"+String(500+(seq%100)).padStart(4,"0"),manager:"Evan Marsh",loc:"Remote, US",empType:"Full-time",startOff:2};
+  for(var k in extra)o[k]=extra[k];if(!o.sam)o.sam=(parts[0][0]+"."+parts[1]).toLowerCase();if(!o.upn)o.upn=o.sam+"@"+DOM;if(!o.personal)o.personal=name.toLowerCase().replace(/[^a-z ]/g,"").replace(/ +/g,".")+"@personalmail.example";return o;}
+function build(){
+ var T=[];
+ T.push(mk({type:"joiner",priority:"High",status:"new",hoursAgo:2,slaH:5.5,requester:{name:"Diana Holloway",role:"HR Systems Coordinator"},
+  p:P("Taylor Brooks","Security Analyst",{empId:"EMP-2026-0501",manager:"Ravi Menon",loc:"Boston, MA",startOff:3,sam:"t.brooks"}),
+  approval:{state:"approved",ref:"APPR-2026-4001",by:"Ravi Menon (Hiring Manager)",method:"Workday org chart sign-off"},
+  intro:"New hire starting soon. Please provision full IT access per the Information Security onboarding checklist.",
+  fail:{ad:{msg:"New-ADUser: sAMAccountName 't.brooks' already exists (disabled account, Taylor Brooks Jr.).",fix:"Use sAMAccountName 't.brooks1' and keep the UPN t.brooks@"+DOM+"; note the collision for HR."}},
+  tags:["joiner","security-analyst","ad-provision",DOM]}));
+ T.push(mk({type:"joiner",priority:"High",status:"pending",hoursAgo:3,slaH:4.5,requester:{name:"Diana Holloway",role:"HR Systems Coordinator"},
+  p:P("Priya Nair","HR Coordinator",{empId:"EMP-2026-0502",manager:"Marcus Bell",loc:"Boston, MA",startOff:3}),
+  approval:{state:"pending",ref:"APPR-2026-4002",by:"Marcus Bell (HR Director)",method:"Manager sign-off by email",reason:"HR lists the start date as "+fdate(3)+"; the manager's note says "+fdate(10)+". Dates must agree before access is created."},
+  missing:["Manager sign-off","Start date conflict"],
+  intro:"New HR Coordinator. Please provision standard HR access once the manager confirms.",
+  extra:[{from:"Marcus Bell",sub:"HR Director",html:"Priya will not start until "+fdate(10)+". Please hold the account until then."}],
+  approverMsg:"Confirmed: start date is "+fdate(10)+". Approved.",onApprove:function(t){t.p.startOff=10;},
+  tags:["joiner","hr-coordinator","blocked","date-conflict"]}));
+ T.push(mk({type:"mover",priority:"Medium",status:"open",hoursAgo:4,slaH:1.75,requester:{name:"Sarah Nguyen",role:"People Ops Lead"},
+  p:P("Emily Clark","Cloud Engineer",{fromRole:"Helpdesk Analyst",empId:"EMP-2025-0212",manager:"Dana Whitfield",manager2:"Evan Marsh (IAM)",loc:"Boston, MA",startOff:0,sentence:true}),
+  approval:{state:"approved",ref:"APPR-2026-4003",by:"Evan Marsh (IT / IAM Manager)",method:"People Ops change request"},
+  intro:"Emily is transferring from Helpdesk to Cloud Engineering today. She keeps a dotted-line report to IAM. Please update AD and Okta.",
+  fail:{okta:{msg:"Okta import finished with a warning: user matched, group push delayed (V2_Cloud_Engineer not yet applied).",fix:"Re-run the import and wait for the group push to complete."}},
+  tags:["mover","helpdesk-to-cloud","dual-manager"]}));
+ T.push(mk({type:"mover",priority:"Medium",status:"new",hoursAgo:1,slaH:8,requester:{name:"James Tran",role:"Operations Manager"},
+  p:P("Omar Haddad","Network Engineer",{fromRole:"Finance Analyst",empId:"EMP-2024-0177",manager:"James Tran",loc:"Austin, TX",startOff:2,sentence:true}),
+  approval:{state:"approved",ref:"APPR-2026-4004",by:"James Tran (Operations Manager)",method:"Direct manager sign-off"},
+  intro:"Omar moves from Finance to the Network team on the effective date. Please make the change on that date.",
+  tags:["mover","finance-to-network","scheduled"]}));
+ T.push(mk({type:"leaver",priority:"Critical",status:"new",hoursAgo:1.5,slaH:-0.4,escalate:true,requester:{name:"Jennifer Hall",role:"HR Director"},
+  p:P("Victor Reed","Sales Executive",{empId:"EMP-2023-0098",manager:"Corinne Aldous",loc:"Boston, MA",startOff:0,sentence:true}),
+  approval:{state:"approved",ref:"APPR-2026-4005",by:"Jennifer Hall (HR Director) and Legal",method:"Dual authorization"},
+  intro:"<strong>Immediate action required.</strong> Victor Reed's employment has ended this morning. Revoke all access now. Legal has been notified.",
+  tags:["leaver","termination","critical","immediate"]}));
+ T.push(mk({type:"leaver",priority:"High",status:"open",hoursAgo:5,slaH:20,requester:{name:"R. Chen",role:"Engineering Manager"},
+  p:P("Mike Brown","Cloud Engineer",{empId:"EMP-2024-0310",manager:"R. Chen",loc:"Remote, US",startOff:2,sentence:true}),
+  approval:{state:"approved",ref:"APPR-2026-4006",by:"R. Chen (Engineering Manager)",method:"Manager sign-off"},
+  intro:"Mike has resigned. Please schedule access revocation for end of business on his last day.",
+  extra:[{from:"Robbens Petitmay",sub:"IT / IAM",type:"internal",html:"Acknowledged. Leaver steps queued for the last day. Evidence will be attached at closure."}],
+  tags:["leaver","resignation","planned"]}));
+ T.push(mk({type:"joiner",priority:"Low",status:"new",hoursAgo:6,slaH:30,requester:{name:"Evan Marsh",role:"IT / IAM Manager"},
+  p:P("Sam Ortega","Helpdesk Analyst",{empId:"EMP-C-2026-0044",manager:"Evan Marsh",loc:"Remote, US",empType:"Contractor",startOff:5,endOff:95,sam:"s.ortega"}),
+  approval:{state:"approved",ref:"APPR-2026-4007",by:"Evan Marsh (IT / IAM Manager)",method:"Vendor onboarding form"},
+  intro:"A contractor is joining the Helpdesk for a 90-day engagement. The account must expire on the contract end date.",
+  tags:["joiner","contractor","expiry"]}));
+ T.push(mk({type:"joiner",priority:"Medium",status:"new",hoursAgo:7,slaH:26,requester:{name:"Diana Holloway",role:"HR Systems Coordinator"},
+  p:P("Alex Rivera","Finance Analyst",{empId:"EMP-2021-0044",manager:"Helen Park",loc:"Boston, MA",startOff:4,rehire:true,sam:"a.rivera"}),
+  approval:{state:"approved",ref:"APPR-2026-4008",by:"Helen Park (Finance Director)",method:"Workday rehire approval"},
+  intro:"Rehire: Alex left two years ago and is returning to Finance. The old account may still exist in DisabledUsers.",
+  tags:["joiner","rehire","reactivate"]}));
+ T.push(mk({type:"leaver",priority:"High",status:"new",hoursAgo:8,slaH:3,requester:{name:"Jennifer Hall",role:"HR Director"},
+  p:P("Nina Alvarez","Finance Analyst",{empId:"EMP-2022-0121",manager:"Helen Park",loc:"Boston, MA",startOff:-1,sentence:true}),
+  approval:{state:"approved",ref:"APPR-2026-4009",by:"Jennifer Hall (HR Director)",method:"HR termination record"},adAlready:true,
+  notes:{ad:"AD account was already disabled by a manager yesterday, but the OU and group memberships were never cleaned up. Continuing with cleanup."},
+  intro:"Nina's last day was yesterday. Please finish the offboarding.",
+  extra:[{from:"Security Team",sub:"",html:"We see her AD account already disabled, but she is still in the Finance Okta group. Please clean up fully.",initials:"SEC",color:"#c2410c"}],
+  tags:["leaver","edge-case","already-disabled"]}));
+ T.push(mk({type:"mover",priority:"Medium",status:"new",hoursAgo:9,slaH:12,requester:{name:"Corinne Aldous",role:"Sales Director"},
+  p:P("Lee Moreno","IT Admin",{fromRole:"Sales Executive",empId:"EMP-2023-0188",manager:"Corinne Aldous",loc:"Austin, TX",startOff:1,sentence:true}),
+  approval:{state:"rejected",ref:"APPR-2026-4010",by:"Security Team",method:"Access policy review",reason:"An IT administrator role cannot be granted from a Sales role without a formal transfer approved by IT leadership."},
+  intro:"Please add IT admin access for Lee so he can help with the CRM integration.",
+  tags:["mover","rejected","privileged-access"]}));
+ return T;
+}
+
+/* ---------- state ---------- */
+var TICKETS=build(),cur=TICKETS[0].id,tab="reply",filter="new",submitAs="open",query="";
+function T_(id){return TICKETS.filter(function(t){return t.id===id;})[0];}
+function sla(t){
+  if(t.status==="solved")return{label:"Resolved",cls:"sla-solved",pct:100};
+  var r=t.slaDeadline-Date.now();
+  if(r<=0)return{label:"Breached",cls:"sla-breach",pct:100};
+  var h=Math.floor(r/H),m=Math.floor((r%H)/60000),lab=h>0?h+"h "+m+"m":m+"m";
+  return{label:lab,cls:r<H?"sla-breach":r<2*H?"sla-warn":"sla-ok",pct:Math.min(92,Math.max(5,Math.round((1-r/(8*H))*100)))};
+}
+function log(t,actor,text,level){t.log.push({at:Date.now(),actor:actor,text:text,level:level||"info"});}
+function addMsg(t,m){m.at=Date.now();t.messages.push(m);}
+
+/* ---------- sidebar & list ---------- */
+var VIEWS=[["all","All tickets"],["new","New"],["open","Open"],["pending","Pending"],["solved","Solved"]];
+var JML=[["joiner","Joiners"],["mover","Movers"],["leaver","Leavers"]];
+function counts(){var c={all:0,new:0,open:0,pending:0,solved:0,joiner:0,mover:0,leaver:0};TICKETS.forEach(function(t){c.all++;c[t.status]++;c[t.type]++;});return c;}
+function renderNav(){
+  var c=counts();
+  function btn(a){return '<button class="sb-item'+(filter===a[0]?" active":"")+'" data-filter="'+a[0]+'">'+a[1]+'<span class="sb-count">'+c[a[0]]+'</span></button>';}
+  $("viewsNav").innerHTML=VIEWS.map(btn).join("");$("jmlNav").innerHTML=JML.map(btn).join("");
+}
+function visible(){
+  var q=query.toLowerCase();
+  return TICKETS.filter(function(t){
+    var okf=filter==="all"||t.status===filter||t.type===filter;
+    var hay=(t.id+" "+title(t)+" "+t.p.name+" "+t.p.sam).toLowerCase();
+    return okf&&(!q||hay.indexOf(q)>=0);
+  });
+}
+function title(t){var p=t.p;
+  if(t.type==="joiner")return "[JOINER] "+p.name+" · "+t.R.dept+" · starts "+fdate(p.startOff).replace(/, \d{4}$/,"");
+  if(t.type==="mover")return "[MOVER] "+p.name+" · "+p.fromRole+" to "+p.role+" · effective "+fdate(p.startOff).replace(/, \d{4}$/,"");
+  return "[LEAVER] "+p.name+" · "+p.role+" · last day "+fdate(p.startOff).replace(/, \d{4}$/,"");}
+function subline(t){var s=t.type==="mover"?t.F.okta+" → "+t.R.okta:t.R.okta;return cap(t.type)+" · "+s+" · "+t.p.empType;}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function renderList(){
+  renderNav();
+  var items=visible(),names={all:"All tickets",new:"New tickets",open:"Open tickets",pending:"Pending tickets",solved:"Solved tickets",joiner:"Joiners",mover:"Movers",leaver:"Leavers"};
+  $("listTitle").textContent=names[filter]||"Tickets";$("listSub").textContent=items.length+" ticket"+(items.length===1?"":"s");
+  $("ticketList").innerHTML=items.length?items.map(function(t){
+    var s=sla(t),ap=t.approval.state;
+    return '<button class="trow'+(t.id===cur?" sel":"")+'"'+(t.id===cur?' aria-current="true"':'')+' data-id="'+t.id+'"><div class="trow-icon" style="background:'+colorFor(t.p.name)+'">'+inits(t.p.name)+'</div><div class="trow-body"><div class="trow-subj">'+esc(title(t))+'</div><div class="trow-sub">'+esc(subline(t))+'</div><div class="trow-foot"><span class="badge b-'+t.status+'">'+t.status+'</span>'+
+      (ap==="pending"?'<span class="badge b-pending">Approval pending</span>':ap==="rejected"?'<span class="badge b-bad">Rejected</span>':"")+'<span class="sla-chip '+s.cls+'">'+s.label+'</span></div></div></button>';}).join(""):'<div class="empty">No tickets match this view.</div>';
+}
+
+/* ---------- readiness ---------- */
+function readiness(t){
+  if(t.rejected)return{approval:true,steps:true,evidence:true,ok:true,rejected:true};
+  var a=t.approval.state==="approved",s=t.steps.every(function(x){return x.status==="done";}),e=t.evidence.trim().length>0;
+  return{approval:a,steps:s,evidence:e,ok:a&&s&&e};
+}
+function missing(t){var r=readiness(t),m=[];if(!r.approval)m.push("approval");if(!r.steps)m.push("all workflow steps");if(!r.evidence)m.push("evidence");return m;}
+
+/* ---------- state table ---------- */
+function gs(v){return Array.isArray(v)?(v.length?v.join(", "):"none"):String(v);}
+function stateTable(t){
+  var tg=t.target,hr=t.hr,hrAcct=hr.status+(t.type==="joiner"?" "+fdate(t.p.startOff).replace(/, \d{4}$/,""):"");
+  var rows=[["Account status",hrAcct,"account"],["Title",hr.title,"title"],["Department",hr.dept,"dept"],["OU","-","ou"],["Groups","-","groups"]];
+  function cell(src,key,target){if(key==="ou"&&src===t.okta)return "<td>-</td>";var v=src[key],ok=gs(v)===gs(target[key]);return "<td class='"+(ok?"match":"diff")+"'>"+esc(gs(v))+(ok?" &#10003;":"")+"</td>";}
+  return "<table class='stt'><tr><th>Attribute</th><th>HR record</th><th>AD now</th><th>Okta now</th><th>Target</th></tr>"+rows.map(function(r){
+    var k=r[2],tgt=k==="ou"?tg.ad.ou:k==="groups"?"AD: "+gs(tg.ad.groups)+" · Okta: "+gs(tg.okta.groups):k==="account"?"AD: "+tg.ad.account+" · Okta: "+tg.okta.account:tg.ad[k];
+    return "<tr><td>"+r[0]+"</td><td>"+esc(r[1])+"</td>"+cell(t.ad,k,tg.ad)+cell(t.okta,k,tg.okta)+"<td>"+esc(tgt)+"</td></tr>";}).join("")+"</table>";
+}
+
+/* ---------- panel & thread ---------- */
+function setChip(t){var map={new:"chip-new",open:"chip-open",pending:"chip-pending",solved:"chip-solved"};$("statusChip").className="status-chip "+map[t.status];$("statusLabel").textContent=cap(t.status);}
+function renderPanel(t){
+  var s=sla(t),col=t.status==="solved"?"var(--muted)":s.cls==="sla-breach"?"var(--bad)":s.cls==="sla-warn"?"var(--warn)":"var(--success)";
+  var ap=t.approval,apCls=ap.state==="approved"?"var(--success)":ap.state==="rejected"?"var(--bad)":"var(--warn)";
+  $("rpanel").innerHTML=
+   '<div class="rp-section"><div class="rp-label">Ticket</div><div class="rp-row"><div class="rp-key">ID</div><div class="rp-val mono">#'+t.id+'</div></div>'+
+   '<div class="rp-row"><div class="rp-key">Type</div><div class="rp-val">'+cap(t.type)+'</div></div><div class="rp-row"><div class="rp-key">Priority</div><div class="rp-val">'+esc(t.priority)+'</div></div>'+
+   '<div class="rp-row"><div class="rp-key">Created</div><div class="rp-val">'+fts(t.created)+'</div></div>'+
+   '<div class="rp-row"><div class="rp-key">SLA remaining</div><div class="rp-val" style="color:'+col+'">'+s.label+'</div><div class="sla-bar"><div class="sla-fill" style="width:'+s.pct+'%;background:'+col+'"></div></div></div></div>'+
+   '<div class="rp-section"><div class="rp-label">Approval</div><div class="rp-val" style="color:'+apCls+'">'+cap(ap.state)+'</div><div class="rp-key mono">'+esc(ap.ref)+'</div><div class="rp-key">'+esc(ap.by)+'</div>'+
+   (ap.state==="pending"?'<button class="btn sm" id="approveBtn" style="margin-top:8px">Simulate approver response</button>':"")+'</div>'+
+   '<div class="rp-section"><div class="rp-label">Employee</div><div class="rp-val">'+esc(t.p.name)+'</div><div class="rp-key">'+esc(t.p.empType)+(t.p.rehire?" · rehire":"")+' · '+esc(t.p.empId)+'</div><div class="rp-key mono" style="margin-top:4px">UPN: '+esc(t.p.upn)+'</div><div class="rp-key mono">Personal: '+esc(t.p.personal)+'</div>'+
+   '<div class="rp-key" style="margin-top:4px">'+(t.type==="leaver"?"Last day":t.type==="mover"?"Effective":"Starts")+': '+fdate(t.p.startOff)+'</div>'+(t.p.endOff!=null?'<div class="rp-key">Contract ends: '+fdate(t.p.endOff)+'</div>':"")+
+   '<button class="btn sm" id="profileBtn" style="margin-top:8px">Open profile</button></div>'+
+   '<div class="rp-section"><div class="rp-label">Requester</div><div class="rp-val">'+esc(t.requester.name)+'</div><div class="rp-key">'+esc(t.requester.role)+'</div></div>'+
+   '<div class="rp-section"><div class="rp-label">Assignee</div><div style="display:flex;gap:7px;align-items:center"><div class="avatar-sm" style="background:#2f7d9f">RP</div><div><div class="rp-val">Robbens Petitmay</div><div class="rp-key">IT / IAM</div></div></div></div>'+
+   '<div class="rp-section"><div class="rp-label">Tags</div><div class="tags">'+t.tags.map(function(x){return '<span class="tag">'+esc(x)+'</span>';}).join("")+'</div></div>';
+}
+function wfCard(t){
+  var r=readiness(t),h='<div class="card" id="wf"><div class="card-head">Workflow</div><div class="card-body">';
+  if(t.closed){return h+'<p><strong>Closed '+fts(t.closed.at)+'.</strong> '+(t.rejected?"Closed as rejected. No provisioning was performed.":"All steps and the closure checklist were completed.")+'</p><p class="noprint" style="margin-top:8px"><button class="btn sm" id="printBtn2">Print / Save as PDF</button></p></div></div>';}
+  if(t.rejected)return h+'<p>Approval was <strong>rejected</strong>, so provisioning is locked. Reply to the requester explaining why, then close the ticket.</p><div id="wfActions" style="margin-top:10px"><button class="btn primary" id="closeBtn">Close as rejected</button></div></div></div>';
+  h+='<ul class="steps">';
+  t.steps.forEach(function(s,i){
+    var prevDone=i===0||t.steps[i-1].status==="done",blocked=s.k==="appr"&&t.approval.state!=="approved";
+    var ic=s.status==="done"?"&#10003;":s.status==="failed"?"&#10007;":(i+1);
+    var act="";
+    if(s.status==="todo")act='<button class="btn sm" data-run="'+i+'"'+((prevDone&&!blocked)?"":" disabled title='"+(blocked?"Approval is not confirmed yet":"Finish the previous step first")+"'")+'>Run</button>';
+    else if(s.status==="failed")act='<button class="btn sm primary" data-fix="'+i+'">Apply fix</button>';
+    h+='<li class="step '+s.status+'"><span class="ic">'+ic+'</span><div class="txt">'+esc(s.text)+(s.status==="failed"?'<div class="err">'+esc(t.fail[s.k].msg)+'</div>':"")+'</div><span class="noprint">'+act+'</span></li>';
+  });
+  h+='</ul><div style="margin-top:12px"><h2 class="h4">Closure checklist</h2>'+
+   '<div class="check '+(r.approval?"ok":"no")+'"><span class="ic">'+(r.approval?"&#10003;":"&#9675;")+'</span>Approval verified</div>'+
+   '<div class="check '+(r.steps?"ok":"no")+'"><span class="ic">'+(r.steps?"&#10003;":"&#9675;")+'</span>All workflow steps completed and verified</div>'+
+   '<div class="check '+(r.evidence?"ok":"no")+'" id="evCheck"><span class="ic">'+(r.evidence?"&#10003;":"&#9675;")+'</span>Evidence attached</div></div>'+
+   '<div style="margin-top:8px"><label for="evidence" style="font-size:11.5px;color:var(--muted)">Evidence (screenshot file name or log excerpt)</label><input class="field" id="evidence" value="'+esc(t.evidence)+'" placeholder="e.g. before-p4-signin-rules.png, or paste a System Log line"></div>'+
+   '<div id="wfActions" style="margin-top:10px"><button class="btn primary" id="closeBtn"'+(r.ok?"":" disabled")+'>Close ticket</button></div></div></div>';
+  return h;
+}
+function renderThread(t){
+  var s=sla(t),b,cls;
+  if(t.status==="solved"){cls="ok";b="Ticket closed. SLA stopped. Audit trail is preserved below.";}
+  else{var dl=new Date(t.slaDeadline).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+    cls=s.cls==="sla-breach"?"breach":s.cls==="sla-warn"?"warn":"ok";
+    b=s.cls==="sla-breach"?(s.label==="Breached"?"SLA breached. The deadline was "+dl+". Resolve and document immediately.":"SLA critical, "+s.label+" remaining (deadline "+dl+").")
+      :s.cls==="sla-warn"?"SLA warning, "+s.label+" remaining (deadline "+dl+").":"SLA on track, "+s.label+" remaining (deadline "+dl+").";}
+  var msgs=t.messages.map(function(m){
+    var cl=m.type==="internal"?" internal":m.type==="approval"?" approval":m.type==="apending"?" apending":m.type==="arejected"?" arejected":"";
+    var tag=m.tag?'<span class="tagb">'+esc(m.tag)+'</span>':(m.type==="internal"?'<span class="tagb">Internal note</span>':"");
+    return '<div class="msg'+cl+'"><div class="msg-head"><div class="msg-av" style="background:'+m.color+'">'+esc(m.initials)+'</div><div style="flex:1;min-width:0"><div class="msg-from">'+esc(m.from)+(m.fromSub?' <span style="font-weight:400;color:var(--muted)">- '+esc(m.fromSub)+'</span>':"")+tag+'</div><div class="msg-when">'+fts(m.at)+'</div></div></div><div class="msg-body">'+m.html+'</div></div>';}).join("");
+  var lg='<div class="card"><div class="card-head">Work log</div><div class="card-body"><ul class="log">'+t.log.map(function(e){return '<li><time>'+fhm(e.at)+'</time><span class="'+(e.level==="fail"?"fail":e.level==="ok"?"ok":"")+'"><strong>'+esc(e.actor)+':</strong> '+esc(e.text)+'</span></li>';}).join("")+'</ul></div></div>';
+  var term=t.console.length?'<div class="card"><div class="card-head">Console output</div><div class="card-body"><div class="term" role="log" aria-label="Console output">'+t.console.map(function(e){return '<div class="ttl">'+fhm(e.at)+' &mdash; '+esc(e.title)+(e.failed?' (failed)':'')+'</div>'+e.lines.map(function(l){return '<div class="'+l.k+'">'+esc(l.x)+'</div>';}).join("");}).join("")+'</div></div></div>':"";
+  $("thread").innerHTML='<div class="banner '+cls+'">'+b+'</div>'+wfCard(t)+term+msgs+lg;
+}
+function renderMain(){
+  var t=T_(cur);if(!t)return;
+  $("mainId").textContent="#"+t.id;$("mainTitle").textContent=title(t);setChip(t);renderPanel(t);renderThread(t);
+  $("replyBox").placeholder=tab==="note"?"Add an internal note (agents only)...":"Reply to "+t.requester.name+"...";
+}
+function renderAll(){renderList();renderMain();save();}
+
+/* ---------- actions ---------- */
+function dn(p,ou){return "CN="+p.name+","+ou;}
+function consoleEntry(t,s,errMsg){
+  var p=t.p,R=t.R,F=t.F,L=[],c=function(x){L.push({k:"cmd",x:"PS> "+x});},o=function(x,k){L.push({k:k||"out",x:x});};
+  if(s.k==="appr"){o("# approval "+t.approval.ref+" checked: "+t.approval.state+" by "+t.approval.by,"okl");}
+  else if(s.k==="ad"){
+    if(t.type==="joiner"){
+      if(p.rehire){c("Enable-ADAccount -Identity "+p.sam);c('Move-ADObject -Identity (Get-ADUser '+p.sam+').DistinguishedName -TargetPath "'+R.ou+'"');c("Add-ADGroupMember -Identity "+R.ad+" -Members "+p.sam);}
+      else{c('New-ADUser -Name "'+p.name+'" -SamAccountName '+p.sam+" -UserPrincipalName "+p.upn+' -EmailAddress '+p.upn+' -Title "'+R.title+'" -Department "'+R.dept+'" -Path "'+R.ou+'" -Enabled $true'+(p.endOff!=null?" -AccountExpirationDate "+iso(p.endOff):""));c("Add-ADGroupMember -Identity "+R.ad+" -Members "+p.sam);}
+    }else if(t.type==="mover"){
+      c("Set-ADUser -Identity "+p.sam+' -Title "'+R.title+'" -Department "'+R.dept+'"');
+      c('Move-ADObject -Identity (Get-ADUser '+p.sam+').DistinguishedName -TargetPath "'+R.ou+'"');
+      c("Remove-ADGroupMember -Identity "+F.ad+" -Members "+p.sam+" -Confirm:$false");c("Add-ADGroupMember -Identity "+R.ad+" -Members "+p.sam);
+    }else{
+      c("Disable-ADAccount -Identity "+p.sam);c('Move-ADObject -Identity (Get-ADUser '+p.sam+').DistinguishedName -TargetPath "'+DISABLED_OU+'"');
+      c("Get-ADUser "+p.sam+" -Properties MemberOf | ForEach-Object { $_.MemberOf | Remove-ADGroupMember -Members "+p.sam+" -Confirm:$false }");
+    }
+    if(errMsg){var first=L[0];L.length=0;L.push(first);o(errMsg,"err");}
+    else{var tg=t.target.ad;c("Get-ADUser "+p.sam+" -Properties MemberOf | Select SamAccountName,Enabled,DistinguishedName,MemberOf");
+      o("SamAccountName    : "+p.sam);o("Enabled           : "+(tg.account==="Active"?"True":"False"));o("DistinguishedName : "+dn(p,tg.ou));o("MemberOf          : "+(tg.groups.length?"{CN="+tg.groups[0]+",OU=Groups,"+tg.ou.replace(/^OU=[^,]+,OU=Users,/,"")+"}":"{}"));}
+  }else if(s.k==="okta"){
+    c("# Okta Admin > Directory Integrations > Import Now  (scope: lab OUs only)");
+    if(errMsg){o(errMsg,"err");}
+    else{o("[import] source=AD scanned=1 "+(t.type==="joiner"?"created=1 updated=0":t.type==="leaver"?"created=0 updated=1 deactivated=1":"created=0 updated=1")+" errors=0","okl");
+      o("System Log: actor="+p.upn+" outcome=SUCCESS","okl");
+      if(t.type==="joiner"){o("  eventType=user.lifecycle.create","okl");o("  eventType=group.user_membership.add  target="+R.okta,"okl");}
+      else if(t.type==="mover"){o("  eventType=user.account.update_profile","okl");o("  eventType=group.user_membership.remove  target="+F.okta,"okl");o("  eventType=group.user_membership.add  target="+R.okta,"okl");}
+      else{o("  eventType=user.lifecycle.deactivate","okl");o("  eventType=group.user_membership.remove  target="+R.okta,"okl");}}
+  }else if(s.k==="ver"){
+    c("# Sign-in test, then Okta System Log search: actor.alternateId eq \""+p.upn+"\"");
+    if(t.type==="joiner")o("eventType=user.authentication.sso  outcome=SUCCESS  app=test-saml-app  actor="+p.upn,"okl");
+    else if(t.type==="mover"){o("eventType=user.authentication.sso  outcome=FAILURE  app=old-role-app  (access removed)","okl");o("eventType=user.authentication.sso  outcome=SUCCESS  app=new-role-app","okl");}
+    else{o("eventType=user.session.start  outcome=FAILURE  reason=account is deactivated  actor="+p.upn,"okl");}
+  }
+  t.console.push({at:Date.now(),title:s.text,lines:L,failed:!!errMsg});
+}
+function runStep(t,i){
+  var s=t.steps[i],f=t.fail[s.k];
+  if(s.k==="appr"&&t.approval.state!=="approved"){toast("Approval is not confirmed yet.");return;}
+  if(t.notes[s.k]&&!t.notes["_"+s.k]){log(t,"Robbens Petitmay",t.notes[s.k],"info");t.notes["_"+s.k]=true;}
+  if(f&&!f.fixed){consoleEntry(t,s,f.msg);s.status="failed";log(t,"Robbens Petitmay","FAILED: "+f.msg,"fail");if(t.status==="new")t.status="open";renderAll();return;}
+  consoleEntry(t,s,null);if(s.effect)t[s.effect]=clone(t.target[s.effect]);
+  s.status="done";log(t,"Robbens Petitmay",s.text,"ok");if(t.status==="new"||t.status==="pending")t.status="open";renderAll();
+}
+function applyFix(t,i){var s=t.steps[i],f=t.fail[s.k];f.fixed=true;s.status="todo";log(t,"Robbens Petitmay","Fix applied: "+f.fix,"info");renderAll();toast("Fix applied. Run the step again.");}
+function approve(t){
+  t.approval.state="approved";
+  var n=t.approval.by.replace(/ \(.*/,"");
+  addMsg(t,{type:"email",from:n,fromSub:"Approver",initials:inits(n),color:colorFor(n),html:"<p>"+esc(t.approverMsg||"Approved.")+"</p>"});
+  addMsg(t,{type:"approval",from:"IT Automation Bot",initials:"APR",color:"#186a3b",tag:"Approval confirmed",html:"<p>Approval confirmed by "+esc(t.approval.by)+". Provisioning is unblocked.</p>"});
+  log(t,"Bot","Approval confirmed ("+t.approval.ref+")","ok");
+  if(t.onApprove)t.onApprove(t);
+  if(t.status==="pending")t.status="open";renderAll();toast("Approval confirmed. Workflow unblocked.");
+}
+function payload(t){
+  return{ticket:t.id,action:t.type,user:t.p.upn,employee_type:t.p.empType,approval_ref:t.approval.ref,
+    status:t.rejected?"rejected":"solved",steps_completed:t.steps.filter(function(s){return s.status==="done";}).length+"/"+t.steps.length,
+    evidence:t.evidence||null,work_log_entries:t.log.length,closed_by:"identity-team",closed_at:new Date().toISOString()};
+}
+function closeTicket(t){
+  var m=missing(t);if(m.length){toast("Cannot close yet. Missing: "+m.join(", ")+".");return false;}
+  if(t.closed)return true;
+  t.status="solved";t.closed={at:Date.now()};
+  var pl=payload(t);
+  addMsg(t,{type:"internal",from:"IT Automation Bot",initials:"SYS",color:"#3d6b9a",tag:"Closure payload",
+    html:"<p>Closure payload (what the lab script would post back to the ticket):</p><pre style='font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px;overflow:auto;white-space:pre-wrap'>"+esc(JSON.stringify(pl,null,2))+"</pre>"});
+  log(t,"Robbens Petitmay",t.rejected?"Ticket closed as rejected":"Ticket closed","ok");
+  renderAll();toast(t.id+" closed");return true;
+}
+function checkEscalations(){
+  var any=false;
+  TICKETS.forEach(function(t){
+    if(t.escalate&&!t.escalated&&t.status!=="solved"&&t.slaDeadline<Date.now()){
+      t.escalated=true;any=true;
+      addMsg(t,{type:"email",from:t.requester.name,fromSub:t.requester.role+" - ESCALATION",initials:inits(t.requester.name),color:colorFor(t.requester.name),html:"<p><strong>Following up.</strong> The SLA for this request has passed and the account is still active. Legal is asking for confirmation. Please give me a status now.</p>"});
+      log(t,"System","SLA breached, requester escalated","fail");
+    }
+  });
+  return any;
+}
+
+/* ---------- profile & modals ---------- */
+var lastFocus=null;function openModal(title,html){lastFocus=document.activeElement;$("modalTitle").textContent=title;$("modalBody").innerHTML=html;$("overlay").classList.add("open");$("modalClose").focus();}
+function closeModal(){$("overlay").classList.remove("open");if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+function profile(t){
+  var p=t.p,R=t.R;
+  var grid=[["Employee ID",p.empId],["UPN",p.upn],["Personal email",p.personal],["Employee type",p.empType+(p.rehire?" (rehire)":"")],["Title",R.title],["Department",R.dept],["Manager",p.manager+(p.manager2?" · dotted line: "+p.manager2:"")],["Location",p.loc],
+    [t.type==="leaver"?"Last day":t.type==="mover"?"Effective":"Start date",fdate(p.startOff)],["Username",p.sam]];
+  if(p.endOff!=null)grid.push(["Contract end",fdate(p.endOff)+" (AD expiry)"]);
+  openModal(p.name,'<div class="pgrid">'+grid.map(function(g){return '<div><small>'+g[0]+'</small>'+esc(g[1])+'</div>';}).join("")+'</div>'+
+   '<div><h2 class="h4">Source comparison (green matches the target, amber still needs work)</h2>'+stateTable(t)+'</div>'+
+   '<div><h2 class="h4">Role access for '+esc(t.p.role)+'</h2><div class="pgrid"><div><small>AD group</small>'+esc(R.ad)+'</div><div><small>Okta group</small>'+esc(R.okta)+'</div><div><small>Apps</small>'+esc(R.apps.join(", "))+'</div><div><small>License</small>'+esc(R.license)+'</div></div></div>');
+}
+function roleMap(){
+  openModal("Role access map",'<p style="color:var(--muted)">Access comes from the role, not from the ticket. A ticket that asks for anything outside its role needs a separate approval.</p><table class="stt"><tr><th>Role</th><th>AD group</th><th>Okta group</th><th>Apps</th><th>License</th></tr>'+
+   Object.keys(ROLES).map(function(k){var r=ROLES[k];return '<tr><td>'+esc(k)+'</td><td>'+esc(r.ad)+'</td><td>'+esc(r.okta)+'</td><td>'+esc(r.apps.join(", "))+'</td><td>'+esc(r.license)+'</td></tr>';}).join("")+'</table>');
+}
+function how(){
+  openModal("How this simulator works",'<ol style="padding-left:18px;line-height:1.7"><li><strong>Pick a ticket.</strong> Each one is an HR or manager request: a joiner, mover or leaver. Some are messy on purpose (blocked approvals, a rejection, a failure).</li>'+
+   '<li><strong>Work the steps.</strong> Run each workflow step in order. AD and Okta columns in the employee profile change as you go. A failed step needs a fix before it can be retried.</li>'+
+   '<li><strong>Close with evidence.</strong> Approval, all steps and an evidence note are required. Closing creates a JSON payload, which is what your lab script would post back.</li>'+
+   '<li><strong>Export CSV</strong> gives the approved, unsolved tickets as the provisioning file your script reads. <strong>Sample CSV</strong> downloads every approved ticket, whatever its status. Progress is saved in this browser for the day; <strong>Reset demo</strong> clears it.</li></ol>'+'<h2 class="h4">CSV columns</h2><table class="stt"><tr><th>Column</th><th>Meaning</th></tr><tr><td>ticket, action</td><td>Ticket ID and joiner, mover or leaver</td></tr><tr><td>employee_id, display_name, sam_account, upn</td><td>Identity keys for AD and Okta</td></tr><tr><td>personal_email</td><td>Non-company address for sending the first-day instructions (Okta secondary email)</td></tr><tr><td>role, employee_type</td><td>Role name and full-time or contractor</td></tr><tr><td>okta_group_from / _to, ad_group_to, ad_ou_to</td><td>Group and OU changes to apply</td></tr><tr><td>effective_date, end_date</td><td>ISO dates (YYYY-MM-DD); end_date sets AD expiry for contractors</td></tr><tr><td>approval_ref, priority</td><td>Audit reference and urgency</td></tr></table><p style="color:var(--muted)">All people, domains and IDs are fictional. This is a generic simulation and not a copy of any real product.</p>');
+}
+
+/* ---------- csv ---------- */
+function q(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+var HEAD="ticket,action,employee_id,display_name,sam_account,upn,personal_email,role,employee_type,okta_group_from,okta_group_to,ad_group_to,ad_ou_to,effective_date,end_date,approval_ref,priority";
+function iso(off){var d=bday(off);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function csvRow(t){var p=t.p;return [t.id,t.type,p.empId,p.name,p.sam,p.upn,p.personal,p.role,p.empType,t.F?t.F.okta:(t.type==="leaver"?t.R.okta:""),t.type==="leaver"?"":t.R.okta,t.type==="leaver"?"":t.R.ad,t.type==="leaver"?DISABLED_OU:t.R.ou,iso(p.startOff),p.endOff!=null?iso(p.endOff):"",t.approval.ref,t.priority].map(q).join(",");}
+function download(name,txt){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download=name;document.body.appendChild(a);a.click();a.remove();}
+function parseCsv(txt){var rows=[],row=[],f="",q=false;for(var i=0;i<txt.length;i++){var c=txt[i];
+  if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+  else if(c==='"')q=true;else if(c===","){row.push(f);f="";}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&txt[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f="";}else f+=c;}
+  if(f!==""||row.length){row.push(f);rows.push(row);}return rows.filter(function(r){return r.some(function(x){return x.trim();});});}
+function dayDiff(isoStr){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec((isoStr||"").trim());if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3],12),n=new Date();n.setHours(12,0,0,0);return Math.round((d-n)/DAY);}
+function importCsv(txt){
+  var rows=parseCsv(txt),errs=[],made=0,skipped=0;
+  if(rows.length<2)return{made:0,errs:["Need a header row and at least one data row."]};
+  var h=rows[0].map(function(x){return x.trim().toLowerCase();});
+  ["action","display_name","sam_account","role","effective_date"].forEach(function(k){if(h.indexOf(k)<0)errs.push("Missing required column: "+k);});
+  if(errs.length)return{made:0,errs:errs};
+  rows.slice(1).forEach(function(cells,n){
+    var o={};h.forEach(function(k,i){o[k]=(cells[i]||"").trim();});var ln="Row "+(n+2)+": ";
+    var act=o.action.toLowerCase();if(["joiner","mover","leaver"].indexOf(act)<0){errs.push(ln+"action must be joiner, mover or leaver");return;}
+    if(o.ticket&&TICKETS.some(function(t){return t.id===o.ticket;})){skipped++;return;}
+    var role=Object.keys(ROLES).filter(function(k){return k.toLowerCase()===o.role.toLowerCase();})[0];
+    if(!role){errs.push(ln+'unknown role "'+o.role+'" (see Role access map)');return;}
+    var from=null;if(act==="mover"){from=Object.keys(ROLES).filter(function(k){return ROLES[k].okta===o.okta_group_from;})[0];if(!from){errs.push(ln+"mover needs okta_group_from that matches a known role");return;}}
+    var off=dayDiff(o.effective_date);if(off===null){errs.push(ln+"effective_date must be YYYY-MM-DD");return;}
+    var end=o.end_date?dayDiff(o.end_date):null;
+    var ex={empId:o.employee_id||"EMP-IMPORT",manager:"Not provided",loc:"Not provided",empType:o.employee_type||"Full-time",startOff:off,sam:o.sam_account};
+    if(o.upn)ex.upn=o.upn;if(o.personal_email)ex.personal=o.personal_email;if(from)ex.fromRole=from;if(end!==null&&act==="joiner")ex.endOff=end;
+    try{TICKETS.push(mk({type:act,priority:o.priority||"Medium",hoursAgo:0.1,slaH:24,requester:{name:"CSV import",role:"Provisioning file"},
+      p:P(o.display_name,role,ex),approval:{state:"approved",ref:o.approval_ref||"APPR-IMPORT",by:"Per CSV file",method:"CSV import"},
+      intro:"Created from an imported CSV row.",tags:["csv-import",act]}));made++;}catch(e){errs.push(ln+"could not create ticket ("+e.message+")");}
+  });
+  if(skipped)errs.push(skipped+" row(s) skipped: ticket ID already exists.");
+  return{made:made,errs:errs};
+}
+function importModal(){
+  openModal("Import provisioning CSV",'<p style="color:var(--muted)">Paste a CSV or choose a file. Each row becomes a new ticket you can work through. It needs the columns action, display_name, sam_account, role and effective_date (YYYY-MM-DD). Imported tickets last until the page reloads.</p>'+
+   '<label for="csvFile" style="font-size:11.5px;color:var(--muted)">CSV file</label><input type="file" id="csvFile" accept=".csv,text/csv">'+
+   '<label for="csvText" style="font-size:11.5px;color:var(--muted)">Or paste CSV text</label><textarea class="csvin" id="csvText" placeholder="action,display_name,sam_account,role,effective_date"></textarea>'+
+   '<div><button class="btn primary" id="importGo">Create tickets</button></div><div id="importOut" role="status"></div>');
+}
+function exportSample(){try{var rows=TICKETS.filter(function(t){return t.approval.state==="approved";});download("provisioning-sample.csv",HEAD+"\n"+rows.map(csvRow).join("\n")+"\n");toast("Sample CSV downloaded ("+rows.length+" rows)");}catch(e){toast("Download blocked in this browser.");}}
+function exportCsv(){
+  var rows=TICKETS.filter(function(t){return t.status!=="solved"&&t.approval.state==="approved";});
+  if(!rows.length){toast("No approved, unsolved tickets to export.");return;}
+  var txt=HEAD+"\n"+rows.map(csvRow).join("\n")+"\n",skipped=TICKETS.filter(function(t){return t.status!=="solved"&&t.approval.state!=="approved";}).length;
+  try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download="provisioning.csv";document.body.appendChild(a);a.click();a.remove();
+    toast("Exported "+rows.length+" rows"+(skipped?" ("+skipped+" skipped: approval not confirmed)":""));}catch(e){toast("Export blocked in this browser.");}
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",function(e){
+  var el=e.target.closest("button");
+  if(!el){ if(!e.target.closest(".split"))$("submitMenu").classList.remove("open"); if(!e.target.closest("#statusChip"))$("statusMenu").classList.remove("open"); return;}
+  var t=T_(cur);
+  if(el.dataset.filter){filter=el.dataset.filter;renderList();return;}
+  if(el.classList.contains("trow")){cur=el.dataset.id;renderAll();return;}
+  if(el.id==="howBtn"){how();return;}
+  if(el.id==="rolesBtn"){roleMap();return;}
+  if(el.id==="modalClose"){closeModal();return;}
+  if(el.id==="themeBtn"){var r=document.documentElement;r.setAttribute("data-theme",r.getAttribute("data-theme")==="dark"?"light":"dark");return;}
+  if(el.id==="csvBtn"){exportCsv();return;}
+  if(el.id==="sampleBtn"){exportSample();return;}
+  if(el.id==="importBtn"){importModal();return;}
+  if(el.id==="importGo"){var res=importCsv($("csvText").value);if(res.made){filter="new";renderAll();}$("importOut").innerHTML="<p><strong>"+res.made+" ticket(s) created.</strong></p>"+(res.errs.length?"<ul style=\"padding-left:18px;color:var(--bad)\">"+res.errs.map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+"</ul>":"");return;}
+  if(el.id==="resetBtn"){resetDemo();return;}
+  if(el.id==="printBtn"||el.id==="printBtn2"){window.print();return;}
+  if(el.id==="profileBtn"){profile(t);return;}
+  if(el.id==="approveBtn"){approve(t);return;}
+  if(el.id==="closeBtn"){closeTicket(t);return;}
+  if(el.dataset.run!==undefined){runStep(t,+el.dataset.run);return;}
+  if(el.dataset.fix!==undefined){applyFix(t,+el.dataset.fix);return;}
+  if(el.id==="statusChip"){
+    $("statusMenu").innerHTML=["new","open","pending","solved"].map(function(s){return '<button data-set="'+s+'">'+cap(s)+'</button>';}).join("");
+    $("statusMenu").classList.toggle("open");$("statusChip").setAttribute("aria-expanded",$("statusMenu").classList.contains("open"));return;}
+  if(el.dataset.set){$("statusMenu").classList.remove("open");
+    if(el.dataset.set==="solved"){closeTicket(t);return;}
+    t.status=el.dataset.set;log(t,"Robbens Petitmay","Status set to "+t.status,"info");renderAll();return;}
+  if(el.id==="tabReply"||el.id==="tabNote"){tab=el.id==="tabNote"?"note":"reply";$("tabReply").classList.toggle("active",tab==="reply");$("tabNote").classList.toggle("active",tab==="note");
+    $("replyBox").className="reply-box"+(tab==="note"?" note":"");$("tabReply").setAttribute("aria-pressed",tab==="reply");$("tabNote").setAttribute("aria-pressed",tab==="note");$("submitBtn").textContent=tab==="note"?"Add note":"Submit as "+cap(submitAs);$("replyBox").placeholder=tab==="note"?"Add an internal note (agents only)...":"Reply to "+t.requester.name+"...";return;}
+  if(el.id==="caretBtn"){$("submitMenu").classList.toggle("open");return;}
+  if(el.dataset.as){submitAs=el.dataset.as;$("submitMenu").classList.remove("open");if(tab==="reply")$("submitBtn").textContent="Submit as "+cap(submitAs);return;}
+  if(el.id==="submitBtn"){submit(t);return;}
+});
+function submit(t){
+  var box=$("replyBox"),txt=box.value.trim();if(!txt)return;
+  addMsg(t,{type:tab==="note"?"internal":"email",from:"Robbens Petitmay",fromSub:tab==="reply"?"IT / IAM":"",initials:"RP",color:"#2f7d9f",html:"<p>"+esc(txt).replace(/\n/g,"<br>")+"</p>"});
+  log(t,"Robbens Petitmay",tab==="note"?"Internal note added":"Replied to requester","info");
+  box.value="";
+  if(tab==="reply"){
+    if(submitAs==="solved"){if(!closeTicket(t))renderAll();return;}
+    t.status=submitAs;
+  }
+  renderAll();
+}
+document.addEventListener("input",function(e){
+  if(e.target.id==="search"){query=e.target.value;renderList();return;}
+  if(e.target.id==="evidence"){var t=T_(cur);t.evidence=e.target.value;save();var r=readiness(t),b=$("closeBtn");if(b)b.disabled=!r.ok;
+    var c=$("evCheck");if(c){c.className="check "+(r.evidence?"ok":"no");c.firstChild.innerHTML=r.evidence?"&#10003;":"&#9675;";}}
+});
+document.addEventListener("change",function(e){if(e.target.id==="csvFile"&&e.target.files[0]){var fr=new FileReader();fr.onload=function(){$("csvText").value=fr.result;};fr.readAsText(e.target.files[0]);}});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape")closeModal();
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"&&e.target.id==="replyBox")submit(T_(cur));
+});
+$("overlay").addEventListener("click",function(e){if(e.target===$("overlay"))closeModal();});
+setInterval(function(){var esc2=checkEscalations();renderList();if(esc2){renderMain();save();}else{var t=T_(cur);if(t)renderPanel(t);}},30000);
+
+var KEY="cedardesk-demo-v3";
+function dayKey(){return new Date().toDateString();}
+function save(){try{var o={day:dayKey(),t:{}};TICKETS.forEach(function(t){o.t[t.id]={status:t.status,ad:t.ad,okta:t.okta,steps:t.steps,evidence:t.evidence,messages:t.messages,log:t.log,console:t.console,closed:t.closed,approval:t.approval,escalated:t.escalated,fail:t.fail,notes:t.notes,startOff:t.p.startOff,created:t.created,slaDeadline:t.slaDeadline};});localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+function load(){try{var o=JSON.parse(localStorage.getItem(KEY)||"null");if(!o||o.day!==dayKey())return;TICKETS.forEach(function(t){var s=o.t[t.id];if(!s)return;for(var k in s){if(k==="startOff")t.p.startOff=s[k];else t[k]=s[k];}});}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY);}catch(e){}seq=30101;TICKETS=build();cur=TICKETS[0].id;filter="new";query="";$("search").value="";checkEscalations();renderAll();toast("Demo reset");}
+if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-theme","dark");
+load();checkEscalations();renderAll();
+})();
+</script>
+</body>
+</html>
