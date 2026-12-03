@@ -246,16 +246,16 @@ function inits(n){return n.split(/\s+/).map(function(w){return w[0];}).join("").
 
 /* ---------- role model ---------- */
 var ROLES={
- "Cloud Engineer":{title:"Cloud Engineer I",dept:"Cloud Engineering",ad:"GRP_CloudEng_Users",okta:"V2_Cloud_Engineer",ou:"OU=CloudEng,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
- "HR Coordinator":{title:"HR Coordinator",dept:"Human Resources",ad:"GRP_HR_Users",okta:"V2_HR",ou:"OU=HR,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
- "Helpdesk Analyst":{title:"Helpdesk Analyst",dept:"IT Support",ad:"GRP_Helpdesk_Users",okta:"V2_Helpdesk",ou:"OU=Helpdesk,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
- "Finance Analyst":{title:"Finance Analyst",dept:"Finance",ad:"GRP_Finance_Users",okta:"V2_Finance",ou:"OU=Finance,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
- "Sales Executive":{title:"Account Executive",dept:"Sales",ad:"GRP_Sales_Users",okta:"V2_Sales",ou:"OU=Sales,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
- "Security Analyst":{title:"Security Analyst",dept:"Information Security",ad:"GRP_Security_Users",okta:"V2_Security",ou:"OU=Security,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","SharePoint","SIEM Console"],license:"Microsoft 365 E5"},
- "Network Engineer":{title:"Network Engineer",dept:"IT Infrastructure",ad:"GRP_Network_Users",okta:"V2_Network",ou:"OU=Network,OU=Users,DC=northgate-lab,DC=example",apps:["Slack","Google Workspace","Firewall Portal"],license:"Microsoft 365 E3"},
- "IT Admin":{title:"Systems Administrator",dept:"IT Operations",ad:"GRP_IT_Admins",okta:"V2_IT_Admins",ou:"OU=ITAdmins,OU=Users,DC=northgate-lab,DC=example",apps:["Okta Admin","Azure Portal","Slack"],license:"Microsoft 365 E5"}
+ "Cloud Engineer":{title:"Cloud Engineer I",dept:"Cloud Engineering",ad:"GRP_CloudEng_Users",okta:"V2_Cloud_Engineer",ou:"OU=CloudEng,OU=Users,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
+ "HR Coordinator":{title:"HR Coordinator",dept:"Human Resources",ad:"GRP_HR_Users",okta:"V2_HR",ou:"OU=HR,OU=Users,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
+ "Helpdesk Analyst":{title:"Helpdesk Analyst",dept:"IT Support",ad:"GRP_Helpdesk_Users",okta:"V2_Helpdesk",ou:"OU=Helpdesk,OU=Users,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Finance Analyst":{title:"Finance Analyst",dept:"Finance",ad:"GRP_Finance_Users",okta:"V2_Finance",ou:"OU=Finance,OU=Users,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Sales Executive":{title:"Account Executive",dept:"Sales",ad:"GRP_Sales_Users",okta:"V2_Sales",ou:"OU=Sales,OU=Users,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Security Analyst":{title:"Security Analyst",dept:"Information Security",ad:"GRP_Security_Users",okta:"V2_Security",ou:"OU=Security,OU=Users,DC=northgate-lab,DC=local",apps:["Slack","SharePoint","SIEM Console"],license:"Microsoft 365 E5"},
+ "Network Engineer":{title:"Network Engineer",dept:"IT Infrastructure",ad:"GRP_Network_Users",okta:"V2_Network",ou:"OU=Network,OU=Users,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","Firewall Portal"],license:"Microsoft 365 E3"},
+ "IT Admin":{title:"Systems Administrator",dept:"IT Operations",ad:"GRP_IT_Admins",okta:"V2_IT_Admins",ou:"OU=ITAdmins,OU=Users,DC=northgate-lab,DC=local",apps:["Okta Admin","Azure Portal","Slack"],license:"Microsoft 365 E5"}
 };
-var DISABLED_OU="OU=DisabledUsers,OU=Users,DC=northgate-lab,DC=example";
+var DISABLED_OU="OU=DisabledUsers,OU=Users,DC=northgate-lab,DC=local";
 var NONE={account:"Not created",title:"-",dept:"-",ou:"-",groups:[]};
 
 /* ---------- ticket factory ---------- */
