@@ -4,8 +4,8 @@
   "keyId": "YOUR_KEY_ID",
   "privateKeyPath": "C:\\Keys\\okta-private.pem",
   "scopes": ["okta.users.manage", "okta.groups.manage"],
-  "adSearchBase": "OU=Users,DC=northgate-lab,DC=local",
-  "disabledUsersOu": "OU=DisabledUsers,OU=Users,DC=northgate-lab,DC=local",
+  "adSearchBase": "OU=Employees,DC=northgate-lab,DC=local",
+  "disabledUsersOu": "OU=DisabledUsers,OU=Employees,DC=northgate-lab,DC=local",
   "emailDomain": "northgate-lab.example",
   "logPath": ".\\logs\\provisioning.log"
 }
