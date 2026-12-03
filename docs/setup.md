@@ -110,6 +110,18 @@ Verify the domain, then take a checkpoint:
 Get-ADDomain
 Checkpoint-VM -Name DC01 -SnapshotName "AD DS installed"
 ```
+## 7. Create the directory structure and seed users
+
+`scripts/Initialize-LabDirectory.ps1` builds the `Employees` OU, one OU per department, the `DisabledUsers` OU, the `Groups` OU and the role groups. It is safe to rerun.
+
+`scripts/Initialize-LabUsers.ps1` reads `data/movers.csv`, `data/leavers.csv` and `data/mixed.csv` and creates the starting accounts for movers and leavers, each in the OU and group of their current role. Passwords are random and never stored.
+
+Run both from the repo root on DC01:
+
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+    .\scripts\Initialize-LabDirectory.ps1
+    .\scripts\Initialize-LabUsers.ps1
+
 
 ## Troubleshooting log
 
@@ -118,11 +130,11 @@ Checkpoint-VM -Name DC01 -SnapshotName "AD DS installed"
 | VM showed an `169.254.x.x` address (IPv4 autoconfiguration) | The VM never received an address from the router. The external switch was not bridging reliably on this network | Replaced the external switch with the internal `LabNAT` switch and gave the VM a static address |
 | The host lost its wired connection after creating the external switch | Creating an external switch moves the host's connection onto the virtual switch, which failed on this adapter | Removed the switch with `Remove-VMSwitch -Name "LabExternal" -Force`. The connection returned on its own |
 | `ping 192.168.50.1` from the VM showed 100% loss while internet pings worked | Windows Firewall on the host blocks ICMP echo requests by default | No fix needed. Internet and DNS pings confirm the network is healthy |
+| New-ADOrganizationalUnit for Users fails with "a name that is already in use"  | AD already has a built-in CN=Users container | Renamed the parent OU to Employees |
+| Seed script printed Created but no users existed | Errors were not terminating, so the script reported success after a failure | Added -ErrorAction Stop and try/catch to the script |
 
 ## Still to document
 
 - UPN suffix `northgate-lab.example`
-- OU structure and role groups
-- Test accounts for movers and leavers
 - Okta AD agent install and import scope
 - Okta API service app and key setup
