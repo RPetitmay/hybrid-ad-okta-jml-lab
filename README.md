@@ -81,13 +81,13 @@ Maya Patel (Cloud), Chris Okafor (Security), Lena Fischer (HR), Tom Reyes (Helpd
 1. The ticket is opened in CedarDesk in the New state.
    ![joiner ticket](screenshots/01-cedardesk-joiner-ticket.png)
 2. Dry run with `-WhatIf` to preview every account and group change.
-   ![dry run](screenshots/11-joiner-dryrun.png)
+   ![dry run](screenshots/11-joiner-dryrun-whatif.png)
 3. Real run: the accounts are created in the right OU with title, department and role group.
-   ![run](screenshots/12-joiner-run.png)
+   ![run](screenshots/12-joiner-run-success.png)
 4. AD result.
    ![AD after](screenshots/13-joiner-ad-after.png)
 5. Okta People after Import Now: the five users appear, sourced from AD.
-   ![Okta people](screenshots/14-joiner-okta-people.png)
+   ![Okta people](screenshots/14-joiner-okta-people-staged.png)
 6. Group membership in Okta, for example Maya Patel in `GRP_CloudEng_Users`.
    ![Okta group](screenshots/15-joiner-okta-group-membership.png)
  
@@ -104,10 +104,10 @@ This is the privilege-creep case: the old group must be gone, not just the new o
  
 1. Before state and ticket.
    ![mover ticket](screenshots/02-cedardesk-mover-ticket.png)
-   ![before](screenshots/20-mover-before.png)
+   ![before](screenshots/20-mover-before-groups.png)
 2. Dry run, then the real run.
-   ![dry run](screenshots/21-mover-dryrun.png)
-   ![run](screenshots/22-mover-run.png)
+   ![dry run](screenshots/21-mover-dryrun-whatif.png)
+   ![run](screenshots/22-mover-run-success.png)
 3. AD after: new title, department, OU and a single role group.
    ![AD after](screenshots/23-mover-ad-after.png)
 4. Okta shows the updated title.
