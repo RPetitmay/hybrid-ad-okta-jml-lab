@@ -246,14 +246,14 @@ function inits(n){return n.split(/\s+/).map(function(w){return w[0];}).join("").
 
 /* ---------- role model ---------- */
 var ROLES={
- "Cloud Engineer":{title:"Cloud Engineer I",dept:"Cloud Engineering",ad:"GRP_CloudEng_Users",okta:"V2_Cloud_Engineer",ou:"OU=CloudEng,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
- "HR Coordinator":{title:"HR Coordinator",dept:"Human Resources",ad:"GRP_HR_Users",okta:"V2_HR",ou:"OU=HR,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
- "Helpdesk Analyst":{title:"Helpdesk Analyst",dept:"IT Support",ad:"GRP_Helpdesk_Users",okta:"V2_Helpdesk",ou:"OU=Helpdesk,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
- "Finance Analyst":{title:"Finance Analyst",dept:"Finance",ad:"GRP_Finance_Users",okta:"V2_Finance",ou:"OU=Finance,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
- "Sales Executive":{title:"Account Executive",dept:"Sales",ad:"GRP_Sales_Users",okta:"V2_Sales",ou:"OU=Sales,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
- "Security Analyst":{title:"Security Analyst",dept:"Information Security",ad:"GRP_Security_Users",okta:"V2_Security",ou:"OU=Security,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","SharePoint","SIEM Console"],license:"Microsoft 365 E5"},
- "Network Engineer":{title:"Network Engineer",dept:"IT Infrastructure",ad:"GRP_Network_Users",okta:"V2_Network",ou:"OU=Network,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","Firewall Portal"],license:"Microsoft 365 E3"},
- "IT Admin":{title:"Systems Administrator",dept:"IT Operations",ad:"GRP_IT_Admins",okta:"V2_IT_Admins",ou:"OU=ITAdmins,OU=Employees,DC=northgate-lab,DC=local",apps:["Okta Admin","Azure Portal","Slack"],license:"Microsoft 365 E5"}
+ "Cloud Engineer":{title:"Cloud Engineer I",dept:"Cloud Engineering",ad:"GRP_CloudEng_Users",okta:"GRP_CloudEng_Users",ou:"OU=CloudEng,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
+ "HR Coordinator":{title:"HR Coordinator",dept:"Human Resources",ad:"GRP_HR_Users",okta:"GRP_HR_Users",ou:"OU=HR,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","SharePoint"],license:"Microsoft 365 E3"},
+ "Helpdesk Analyst":{title:"Helpdesk Analyst",dept:"IT Support",ad:"GRP_Helpdesk_Users",okta:"GRP_Helpdesk_Users",ou:"OU=Helpdesk,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Finance Analyst":{title:"Finance Analyst",dept:"Finance",ad:"GRP_Finance_Users",okta:"GRP_Finance_Users",ou:"OU=Finance,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Sales Executive":{title:"Account Executive",dept:"Sales",ad:"GRP_Sales_Users",okta:"GRP_Sales_Users",ou:"OU=Sales,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","SharePoint"],license:"Microsoft 365 E3"},
+ "Security Analyst":{title:"Security Analyst",dept:"Information Security",ad:"GRP_Security_Users",okta:"GRP_Security_Users",ou:"OU=Security,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","SharePoint","SIEM Console"],license:"Microsoft 365 E5"},
+ "Network Engineer":{title:"Network Engineer",dept:"IT Infrastructure",ad:"GRP_Network_Users",okta:"GRP_Network_Users",ou:"OU=Network,OU=Employees,DC=northgate-lab,DC=local",apps:["Slack","Google Workspace","Firewall Portal"],license:"Microsoft 365 E3"},
+ "IT Admin":{title:"Systems Administrator",dept:"IT Operations",ad:"GRP_IT_Admins",okta:"GRP_IT_Admins",ou:"OU=ITAdmins,OU=Employees,DC=northgate-lab,DC=local",apps:["Okta Admin","Azure Portal","Slack"],license:"Microsoft 365 E5"}
 };
 var DISABLED_OU="OU=DisabledUsers,OU=Employees,DC=northgate-lab,DC=local";
 var NONE={account:"Not created",title:"-",dept:"-",ou:"-",groups:[]};
@@ -262,7 +262,7 @@ var NONE={account:"Not created",title:"-",dept:"-",ou:"-",groups:[]};
 var seq=30101;
 function mk(o){
   var p=o.p,R=ROLES[p.role],F=p.fromRole?ROLES[p.fromRole]:null,type=o.type;
-  var t={id:"ITS-"+(seq++),type:type,priority:o.priority||"Medium",status:o.status||"new",p:p,R:R,F:F,
+  var t={id:(o.id||"ITS-"+(seq++)),type:type,priority:o.priority||"Medium",status:o.status||"new",p:p,R:R,F:F,
     requester:o.requester,created:Date.now()-(o.hoursAgo||1)*H,slaDeadline:Date.now()+(o.slaH)*H,
     approval:o.approval,evidence:"",messages:[],log:[],closed:null,escalate:!!o.escalate,escalated:false,
     console:[],fail:o.fail||{},notes:o.notes||{},tags:o.tags||[],rejected:o.approval.state==="rejected"};
@@ -289,7 +289,7 @@ function mk(o){
              mover:"Update AD title and department, remove the old role group, add the new one",
              leaver:"Disable the AD account, move it to DisabledUsers, and remove all groups"}[type];
   var okTxt={joiner:"Run the Okta import and confirm the group assignment",mover:"Run the Okta import and confirm the change reached Okta",leaver:"Run the Okta import and confirm the revocation"}[type];
-  var vTxt={joiner:"Verify sign-in to a SAML app as the new user",mover:"Verify old app access is gone and new access works",leaver:"Verify sign-in fails and the System Log shows it"}[type];
+  var vTxt={joiner:"Verify the Okta user, title and group with the API verification script",mover:"Verify the new group is present and the old group is gone with the API verification script",leaver:"Verify the Okta user is DEPROVISIONED and the AD account is disabled with the API verification script"}[type];
   t.steps=t.rejected?[]:[{k:"appr",text:"Verify approval and required fields",status:"todo"},{k:"ad",text:adTxt,effect:"ad",status:"todo"},{k:"okta",text:okTxt,effect:"okta",status:"todo"},{k:"ver",text:vTxt,status:"todo"}];
   /* messages */
   var who=function(n){return {from:n,initials:inits(n),color:colorFor(n)};};
@@ -300,7 +300,7 @@ function mk(o){
   if(type==="mover")rows.push(["Effective",fdate(p.startOff)]);
   if(type==="leaver")rows.push(["Last day",fdate(p.startOff)]);
   if(p.endOff!=null&&type==="joiner")rows.push(["Contract end",fdate(p.endOff)]);
-  rows.push(["AD group",esc(R.ad)],["Okta group",esc(R.okta)],["Apps (via group)",esc(R.apps.join(", "))]);
+  rows.push(["AD group",esc(R.ad)],["Okta group",esc(R.okta)],["Apps (planned, not assigned in this lab)",esc(R.apps.join(", "))]);
   var tbl="<table class='ftable'>"+rows.map(function(r){return "<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>";}).join("")+"</table>";
   t.messages.push({type:"email",from:rq.from,fromSub:o.requester.role,initials:rq.initials,color:rq.color,at:t.created,html:"<p>"+o.intro+"</p>"+tbl+"<p>Approval ref: <code class='hl'>"+esc(o.approval.ref)+"</code></p>"});
   var miss=o.missing?o.missing.map(function(m){return "&#9888; "+esc(m);}).join(" &nbsp;"):"";
@@ -343,7 +343,7 @@ function build(){
   p:P("Emily Clark","Cloud Engineer",{fromRole:"Helpdesk Analyst",empId:"EMP-2025-0212",manager:"Dana Whitfield",manager2:"Evan Marsh (IAM)",loc:"Boston, MA",startOff:0,sentence:true}),
   approval:{state:"approved",ref:"APPR-2026-4003",by:"Evan Marsh (IT / IAM Manager)",method:"People Ops change request"},
   intro:"Emily is transferring from Helpdesk to Cloud Engineering today. She keeps a dotted-line report to IAM. Please update AD and Okta.",
-  fail:{okta:{msg:"Okta import finished with a warning: user matched, group push delayed (V2_Cloud_Engineer not yet applied).",fix:"Re-run the import and wait for the group push to complete."}},
+  fail:{okta:{msg:"Okta import finished with a warning: user matched, group push delayed (GRP_CloudEng_Users not yet applied).",fix:"Re-run the import and wait for the group push to complete."}},
   tags:["mover","helpdesk-to-cloud","dual-manager"]}));
  T.push(mk({type:"mover",priority:"Medium",status:"new",hoursAgo:1,slaH:8,requester:{name:"James Tran",role:"Operations Manager"},
   p:P("Omar Haddad","Network Engineer",{fromRole:"Finance Analyst",empId:"EMP-2024-0177",manager:"James Tran",loc:"Austin, TX",startOff:2,sentence:true}),
@@ -542,10 +542,11 @@ function consoleEntry(t,s,errMsg){
       else if(t.type==="mover"){o("  eventType=user.account.update_profile","okl");o("  eventType=group.user_membership.remove  target="+F.okta,"okl");o("  eventType=group.user_membership.add  target="+R.okta,"okl");}
       else{o("  eventType=user.lifecycle.deactivate","okl");o("  eventType=group.user_membership.remove  target="+R.okta,"okl");}}
   }else if(s.k==="ver"){
-    c("# Sign-in test, then Okta System Log search: actor.alternateId eq \""+p.upn+"\"");
-    if(t.type==="joiner")o("eventType=user.authentication.sso  outcome=SUCCESS  app=test-saml-app  actor="+p.upn,"okl");
-    else if(t.type==="mover"){o("eventType=user.authentication.sso  outcome=FAILURE  app=old-role-app  (access removed)","okl");o("eventType=user.authentication.sso  outcome=SUCCESS  app=new-role-app","okl");}
-    else{o("eventType=user.session.start  outcome=FAILURE  reason=account is deactivated  actor="+p.upn,"okl");}
+    c(".\\scripts\\Verify-JMLOkta.ps1");
+    if(t.type==="joiner")o("# checks: Okta status STAGED/ACTIVE, title matches AD, member of "+R.okta,"okl");
+    else if(t.type==="mover")o("# checks: Okta status STAGED/ACTIVE, title matches AD, member of "+R.okta+", not a member of "+F.okta,"okl");
+    else o("# checks: Okta status DEPROVISIONED, AD account disabled, no AD groups","okl");
+    o("# read-only; see the real run output in 40-api-verify-pass.png and 41-api-verify-detailed.png","okl");
   }
   t.console.push({at:Date.now(),title:s.text,lines:L,failed:!!errMsg});
 }
@@ -646,7 +647,7 @@ function importCsv(txt){
     var end=o.end_date?dayDiff(o.end_date):null;
     var ex={empId:o.employee_id||"EMP-IMPORT",manager:"Not provided",loc:"Not provided",empType:o.employee_type||"Full-time",startOff:off,sam:o.sam_account};
     if(o.upn)ex.upn=o.upn;if(o.personal_email)ex.personal=o.personal_email;if(from)ex.fromRole=from;if(end!==null&&act==="joiner")ex.endOff=end;
-    try{TICKETS.push(mk({type:act,priority:o.priority||"Medium",hoursAgo:0.1,slaH:24,requester:{name:"CSV import",role:"Provisioning file"},
+    try{TICKETS.push(mk({id:o.ticket||undefined,type:act,priority:o.priority||"Medium",hoursAgo:0.1,slaH:24,requester:{name:"CSV import",role:"Provisioning file"},
       p:P(o.display_name,role,ex),approval:{state:"approved",ref:o.approval_ref||"APPR-IMPORT",by:"Per CSV file",method:"CSV import"},
       intro:"Created from an imported CSV row.",tags:["csv-import",act]}));made++;}catch(e){errs.push(ln+"could not create ticket ("+e.message+")");}
   });
